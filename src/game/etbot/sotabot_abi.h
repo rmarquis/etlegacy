@@ -1,5 +1,5 @@
 /*
- * Vendored from the SOTA bot repository (abi/sotabot_abi.h, ABI v7) — do not
+ * Vendored from the SOTA bot repository (abi/sotabot_abi.h, ABI v8) — do not
  * edit here: the source of truth is that repository; the version handshake
  * at init catches a stale copy (docs/design/integration.md §2).
  */
@@ -51,8 +51,11 @@ extern "C" {
  *     sota_entity_t gains view_yaw; traces report SOTA_SURF_* bits; the
  *     voice event; three hint families; the own_explosives query; the use,
  *     alternate-attack, zoom and prone buttons (G70).
+ * v8: the limbo choice is typed (round 21, G73): set_loadout replaces the
+ *     console text the library sent through bot_command, which now carries
+ *     only the voice macros; sota_objective_t gains armed and armed_by (G74).
  */
-#define SOTA_ABI_VERSION 7u
+#define SOTA_ABI_VERSION 8u
 
 /*
  * ABI-defined content-mask bits (requirements Constraints; integration.md §4):
@@ -471,6 +474,10 @@ typedef struct {
     char        name[32];        /* inventory name: display label and the exact-match key the per-map overlay binds to (overview.md §5.4); never parsed for meaning */
     /* v5 */
     int         carrier_num;     /* SOTA_OBJ_CARRY with status CARRIED: the carrying client; -1 otherwise. origin is then the carrier's */
+    /* v8 (G74) */
+    bool        armed;           /* an armed charge binds to this objective (the glue's side-effect-free
+                                    copy of G_CheckDynamitableObjective): the "dynamite planted" popup */
+    int         armed_by;        /* the team that armed it, 1 Axis / 2 Allies; 0 when not armed */
 } sota_objective_t;
 
 /*
@@ -506,7 +513,8 @@ typedef struct {
     int (*entity_query)(sota_entity_t *out, int max_out, int team_filter);
     const char *(*cvar_get)(const char *name);
     void (*cvar_set)(const char *name, const char *value);
-    /* add_bot: the glue gives the bot the slot-derived guid SOTABOT<NN> (FR-B23). */
+    /* add_bot: the glue gives the bot the slot-derived guid SOTABOT<NN> (FR-B23) and joins
+     * it to team and class; bot_command (v8) carries only the voice macros. */
     int (*add_bot)(int team, int cls, const char *name);
     void (*remove_bot)(int bot);
     void (*set_bot_input)(int bot, const sota_bot_input_t *input);
@@ -522,6 +530,12 @@ typedef struct {
     /* v7: the bot's own dynamite and satchels; writes up to max_out entries,
      * returns the total count, -1 if bot is not a live SOTA bot. */
     int (*own_explosives)(int bot, sota_explosive_t *out, int max_out);
+    /* v8 (G73): the limbo choice, typed — team 1 Axis / 2 Allies, class 0..4,
+     * primary and secondary SOTA_WEAPON_* ids (the glue maps them to the team's
+     * game weapons), spawn the entity_num of a SOTA_OBJ_SPAWN inventory entry
+     * (-1 to leave it). The glue latches them as the limbo panel does (its team
+     * and setspawnpt commands, with game numbers): they apply at the bot's next spawn. */
+    void (*set_loadout)(int bot, int team, int cls, int primary, int secondary, int spawn);
 } sota_engine_vtable_t;
 
 /*

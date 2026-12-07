@@ -561,6 +561,59 @@ static void Sota_SetBotInput(int botNum, const sota_bot_input_t *in)
 	trap_BotUserCommand(botNum, &cmd);
 }
 
+/** The class's weapon for the team that maps to the ABI id, from the given loadout row; 0 if none. */
+static int Sota_ClassWeapon(const bg_weaponclass_t *row, int id)
+{
+	int i;
+
+	for (i = 0; i < MAX_WEAPS_PER_CLASS && row[i].weapon; i++)
+	{
+		if (Sota_WeaponToAbi(row[i].weapon) == id)
+		{
+			return row[i].weapon;
+		}
+	}
+	return 0;
+}
+
+/**
+ * The limbo choice (ABI v8, G73), latched as the limbo panel does: its own
+ * team command with game weapon numbers (the class's weapons for the team
+ * that map to the ids; 0 lets the game pick the class default) and, for a
+ * spawn inventory entry, setspawnpt with the entry's spawn-target index.
+ */
+static void Sota_SetLoadout(int botNum, int team, int cls, int primary, int secondary, int spawn)
+{
+	char             cmd[MAX_STRING_CHARS];
+	bg_playerclass_t *ci;
+	gentity_t        *sp;
+	team_t           gteam;
+
+	if (botNum < 0 || botNum >= MAX_CLIENTS || !s_bot[botNum] || !Sota_ClientValid(botNum) || (team != 1 && team != 2) || cls < PC_SOLDIER || cls > PC_COVERTOPS)
+	{
+		return;
+	}
+	gteam = (team == 1) ? TEAM_AXIS : TEAM_ALLIES;
+	ci    = BG_GetPlayerClassInfo(gteam, cls);
+	if (!ci)
+	{
+		return;
+	}
+	Com_sprintf(cmd, sizeof(cmd), "team %s %d %d %d", (gteam == TEAM_AXIS) ? "r" : "b", cls,
+	            Sota_ClassWeapon(ci->classPrimaryWeapons, primary), Sota_ClassWeapon(ci->classSecondaryWeapons, secondary));
+	trap_EA_Command(botNum, cmd);
+
+	if (spawn >= MAX_CLIENTS && spawn < level.num_entities)
+	{
+		sp = &g_entities[spawn];
+		if (sp->inuse && sp->s.eType == ET_WOLF_OBJECTIVE)
+		{
+			Com_sprintf(cmd, sizeof(cmd), "setspawnpt %d", sp->count - CS_MULTI_SPAWNTARGETS + 1);
+			trap_EA_Command(botNum, cmd);
+		}
+	}
+}
+
 static void Sota_BotCommand(int bot, const char *text)
 {
 	char buf[MAX_STRING_CHARS];
@@ -681,10 +734,14 @@ static int Sota_RoundInfo(sota_round_info_t *out)
  *  - an emplaced gun: MG_NEST, DESTROYED while repairable;
  *  - a health or ammo cabinet's volume: CABINET_HEALTH / CABINET_AMMO.
  * Inventory entries are keyed by entity number: the touched trigger, a
- * charge's bound objective and the inventory agree on it.
+ * charge's bound objective and the inventory agree on it. ABI v8: an entry
+ * an armed stick of dynamite binds to is armed, by the stick's team.
  */
 
 #define SOTA_MAX_REMEMBERED 32
+#define SOTA_MAX_ARMED      32
+
+static void Sota_DynamiteBinding(gentity_t *stick, team_t team, int *bound, qboolean *blocked);
 
 typedef struct
 {
@@ -945,13 +1002,63 @@ static qboolean Sota_InventoryEntry(gentity_t *ent, sota_objective_t *o)
 	}
 }
 
+/**
+ * ABI v8 (G74): the objectives armed dynamite binds to, and the arming team
+ * (the "dynamite planted" popup every player sees).
+ */
+static int Sota_ArmedCharges(int *objective, int *team, int max)
+{
+	int i, n = 0;
+
+	for (i = MAX_CLIENTS; i < level.num_entities && n < max; i++)
+	{
+		gentity_t *e = &g_entities[i];
+		int       bound;
+		qboolean  blocked;
+
+		if (!e->inuse || e->s.eType != ET_MISSILE || e->s.weapon != WP_DYNAMITE || e->think != G_ExplodeMissile)
+		{
+			continue;
+		}
+		if (e->s.teamNum != TEAM_AXIS && e->s.teamNum != TEAM_ALLIES)
+		{
+			continue;
+		}
+		Sota_DynamiteBinding(e, (team_t)e->s.teamNum, &bound, &blocked);
+		if (bound >= 0)
+		{
+			objective[n] = bound;
+			team[n]      = Sota_TeamToAbi((team_t)e->s.teamNum);
+			n++;
+		}
+	}
+	return n;
+}
+
+static void Sota_MarkArmed(sota_objective_t *o, const int *objective, const int *team, int n)
+{
+	int k;
+
+	for (k = 0; k < n; k++)
+	{
+		if (objective[k] == o->entity_num)
+		{
+			o->armed    = true;
+			o->armed_by = team[k];
+			return;
+		}
+	}
+}
+
 static int Sota_ObjectiveInventory(sota_objective_t *out, int max_out)
 {
-	int              i, n = 0;
+	int              i, n = 0, n_armed;
 	sota_objective_t o;
 	qboolean         live[SOTA_MAX_REMEMBERED];
+	int              armedObj[SOTA_MAX_ARMED], armedTeam[SOTA_MAX_ARMED];
 
 	Com_Memset(live, 0, sizeof(live));
+	n_armed = out ? Sota_ArmedCharges(armedObj, armedTeam, SOTA_MAX_ARMED) : 0;
 	for (i = MAX_CLIENTS; i < level.num_entities; i++)
 	{
 		gentity_t *ent = &g_entities[i];
@@ -974,6 +1081,7 @@ static int Sota_ObjectiveInventory(sota_objective_t *out, int max_out)
 		}
 		if (out && n < max_out)
 		{
+			Sota_MarkArmed(&o, armedObj, armedTeam, n_armed);
 			out[n] = o;
 		}
 		n++;
@@ -1432,6 +1540,7 @@ static const sota_engine_vtable_t s_engine =
 	Sota_BotSelfState,
 	Sota_TeamMarkers,
 	Sota_OwnExplosives,
+	Sota_SetLoadout,
 };
 
 // ---------------------------------------------------------------------------
