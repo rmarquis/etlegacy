@@ -38,6 +38,10 @@
 #include "g_etbot_interface.h"
 #endif
 
+#ifdef FEATURE_SOTABOT
+#include "g_sotabot_interface.h"
+#endif
+
 /**
  * @brief G_BounceMissile
  * @param[in,out] ent
@@ -261,6 +265,9 @@ void G_MissileImpact(gentity_t *ent, trace_t *trace, int impactDamage)
 	{
 		G_RadiusDamage(trace->endpos, ent, ent->parent, ent->splashDamage, ent->splashRadius, other, ent->splashMethodOfDeath);
 	}
+#ifdef FEATURE_SOTABOT
+	Sotabot_Event_Explosion(ent, other, trace->endpos);
+#endif
 
 	// the missile exploded right after being fired
 	// client doesn't even received the new ent in a frame time delay
@@ -320,6 +327,9 @@ void G_ExplodeMissile(gentity_t *ent)
 	if (ent->splashDamage)
 	{
 		VectorCopy(ent->r.currentOrigin, origin);
+#ifdef FEATURE_SOTABOT
+		Sotabot_Event_Explosion(ent, NULL, origin);
+#endif
 
 		if (ent->s.weapon == WP_DYNAMITE)
 		{

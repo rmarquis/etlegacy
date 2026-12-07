@@ -40,6 +40,10 @@
 #include "g_etbot_interface.h"
 #endif
 
+#ifdef FEATURE_SOTABOT
+#include "g_sotabot_interface.h"
+#endif
+
 #ifdef FEATURE_LUA
 #include "g_lua.h"
 #endif
@@ -174,6 +178,9 @@ Q_EXPORT intptr_t vmMain(intptr_t command, intptr_t arg0, intptr_t arg1, intptr_
 #endif
 		G_InitGame(arg0, arg1, arg2, arg3, arg4);
 		G_Printf("Game Initialization completed in %.2f seconds\n", (float)(trap_Milliseconds() - time) / 1000.f);
+#ifdef FEATURE_SOTABOT
+		Sotabot_Interface_Init();
+#endif
 #ifdef FEATURE_OMNIBOT
 
 		time = trap_Milliseconds();
@@ -216,6 +223,9 @@ Q_EXPORT intptr_t vmMain(intptr_t command, intptr_t arg0, intptr_t arg1, intptr_
 	case GAME_RUN_FRAME:
 #ifdef FEATURE_OMNIBOT
 		Bot_Interface_Update();
+#endif
+#ifdef FEATURE_SOTABOT
+		Sotabot_Interface_Update();
 #endif
 		G_RunFrame(arg0);
 		return 0;
@@ -1946,6 +1956,10 @@ void G_ShutdownGame(int restart)
 	time(&aclock);
 	strftime(timeFt, sizeof(timeFt), "%a %b %d %X %Y", localtime(&aclock));
 	G_Printf("gametime: %s\n", timeFt);
+
+#ifdef FEATURE_SOTABOT
+	Sotabot_Interface_Shutdown();
+#endif
 
 #ifdef FEATURE_OMNIBOT
 	if (!Bot_Interface_Shutdown())

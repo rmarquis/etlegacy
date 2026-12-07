@@ -39,6 +39,12 @@
 
 // Declarations {{{1
 
+#ifdef FEATURE_SOTABOT
+vmCvar_t g_SotabotEnable;
+vmCvar_t g_SotabotPath;
+vmCvar_t g_SotabotPlaying;
+#endif
+
 #ifdef FEATURE_OMNIBOT
 vmCvar_t g_OmniBotPath;
 vmCvar_t g_OmniBotEnable;
@@ -529,6 +535,13 @@ cvarTable_t gameCvarTable[] =
 
 	// How fast do we want Allied single player movement?
 	{ &g_movespeed,                       "g_movespeed",                       "76",                         CVAR_CHEAT,                                      0, qfalse, qfalse },
+
+#ifdef FEATURE_SOTABOT
+	// SOTA bot library: opt-in switch, library directory, active bot count
+	{ &g_SotabotEnable,                   "sotabot_enable",                    "0",                          CVAR_ARCHIVE | CVAR_NORESTART,                   0, qfalse, qfalse },
+	{ &g_SotabotPath,                     "sotabot_path",                      MODNAME "/sotabot",           CVAR_ARCHIVE | CVAR_NORESTART,                   0, qfalse, qfalse },
+	{ &g_SotabotPlaying,                  "sotabot_playing",                   "0",                          CVAR_ROM,                                        0, qfalse, qfalse },
+#endif
 
 #ifdef FEATURE_OMNIBOT
 	// Omni-bot user defined path to load bot library from.

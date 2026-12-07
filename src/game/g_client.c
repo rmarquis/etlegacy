@@ -41,6 +41,10 @@
 #include "g_etbot_interface.h"
 #endif
 
+#ifdef FEATURE_SOTABOT
+#include "g_sotabot_interface.h"
+#endif
+
 #ifdef FEATURE_LUA
 #include "g_lua.h"
 #endif
@@ -2564,6 +2568,12 @@ char *ClientConnect(int clientNum, qboolean firstTime, qboolean isBot)
 		Bot_Event_ClientConnected(clientNum, isBot);
 	}
 #endif
+#ifdef FEATURE_SOTABOT
+	if (!(tv & 1))
+	{
+		Sotabot_Event_ClientConnected(clientNum, isBot);
+	}
+#endif
 
 	G_UpdateCharacter(client);
 
@@ -3542,6 +3552,9 @@ void ClientDisconnect(int clientNum)
 
 #ifdef FEATURE_OMNIBOT
 	Bot_Event_ClientDisConnected(clientNum);
+#endif
+#ifdef FEATURE_SOTABOT
+	Sotabot_Event_ClientDisconnected(clientNum);
 #endif
 
 	G_RemoveClientFromFireteams(clientNum, qtrue, qfalse);

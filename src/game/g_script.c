@@ -43,6 +43,10 @@
 #include "g_etbot_interface.h"
 #endif
 
+#ifdef FEATURE_SOTABOT
+#include "g_sotabot_interface.h"
+#endif
+
 //====================================================================
 
 /**
@@ -731,6 +735,10 @@ void G_Script_ScriptEvent(gentity_t *ent, const char *eventStr, const char *para
 	{
 		G_Script_ScriptChange(ent, i);
 	}
+
+#ifdef FEATURE_SOTABOT
+	Sotabot_Event_ScriptTrigger(ent, eventStr, params);
+#endif
 
 	// log script trigger stolen & returned actions
 	if (!Q_stricmp(eventStr, "trigger"))

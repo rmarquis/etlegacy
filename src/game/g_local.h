@@ -2111,7 +2111,7 @@ qboolean trap_EntityContact(const vec3_t mins, const vec3_t maxs, const gentity_
 qboolean trap_EntityContactCapsule(const vec3_t mins, const vec3_t maxs, const gentity_t *ent);
 
 int trap_BotAllocateClient(int clientNum);
-#ifdef FEATURE_OMNIBOT
+#if defined(FEATURE_OMNIBOT) || defined(FEATURE_SOTABOT)
 int trap_BotGetServerCommand(int clientNum, char *message, int size);
 void trap_BotUserCommand(int clientNum, usercmd_t *ucmd);
 void trap_EA_Command(int clientNum, char *command);

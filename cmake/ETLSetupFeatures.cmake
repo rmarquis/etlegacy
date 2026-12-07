@@ -405,6 +405,16 @@ if(BUILD_MOD)
 		)
 	endif()
 
+	if(FEATURE_SOTABOT)
+		target_compile_definitions(qagame_libraries INTERFACE FEATURE_SOTABOT)
+		target_sources(qagame_libraries INTERFACE
+			"${PROJECT_SOURCE_DIR}/src/game/etbot/g_sotabot_interface.c"
+		)
+		if(UNIX)
+			target_link_libraries(qagame_libraries INTERFACE ${CMAKE_DL_LIBS})
+		endif()
+	endif()
+
 	if(FEATURE_EDV)
 		target_compile_definitions(cgame_libraries INTERFACE FEATURE_EDV)
 	endif()

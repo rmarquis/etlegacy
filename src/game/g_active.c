@@ -38,6 +38,10 @@
 #include "g_etbot_interface.h"
 #endif
 
+#ifdef FEATURE_SOTABOT
+#include "g_sotabot_interface.h"
+#endif
+
 #ifdef FEATURE_SERVERMDX
 #include "g_mdx.h"
 #endif
@@ -1038,6 +1042,10 @@ void ClientEvents(gentity_t *ent, int oldEventSequence)
 	for (i = oldEventSequence ; i < client->ps.eventSequence ; i++)
 	{
 		event = client->ps.events[i & (MAX_EVENTS - 1)];
+
+#ifdef FEATURE_SOTABOT
+		Sotabot_Event_ClientEvent(ent, event, client->ps.eventParms[i & (MAX_EVENTS - 1)]);
+#endif
 
 		switch (event)
 		{

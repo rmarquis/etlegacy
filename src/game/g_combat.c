@@ -39,6 +39,10 @@
 #include "g_etbot_interface.h"
 #endif
 
+#ifdef FEATURE_SOTABOT
+#include "g_sotabot_interface.h"
+#endif
+
 #ifdef FEATURE_LUA
 #include "g_lua.h"
 #endif
@@ -617,6 +621,9 @@ void player_die(gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int 
 		// send the events
 		Bot_Event_Death(self - g_entities, &g_entities[attacker - g_entities], GetMODTableData(meansOfDeath)->modName);
 		Bot_Event_KilledSomeone(attacker - g_entities, &g_entities[self - g_entities], GetMODTableData(meansOfDeath)->modName);
+#endif
+#ifdef FEATURE_SOTABOT
+		Sotabot_Event_Obituary(self, &g_entities[attacker - g_entities], meansOfDeath);
 #endif
 
 		G_LogPrintf("Kill: %i %i %i: ^7%s^7 killed %s^7 by %s\n", killer, self->s.number, meansOfDeath, killerName, self->client->pers.netname, GetMODTableData(meansOfDeath)->modName);
@@ -2051,6 +2058,12 @@ void G_DamageExt(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker, vec
 		{
 			// notify omni-bot framework
 			Bot_Event_TakeDamage(targ - g_entities, attacker);
+		}
+#endif
+#ifdef FEATURE_SOTABOT
+		if (targ->s.number < level.maxclients)
+		{
+			Sotabot_Event_Damage(targ, attacker, take);
 		}
 #endif
 

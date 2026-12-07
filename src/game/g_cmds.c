@@ -38,6 +38,10 @@
 #include "g_etbot_interface.h"
 #endif
 
+#ifdef FEATURE_SOTABOT
+#include "g_sotabot_interface.h"
+#endif
+
 #ifdef FEATURE_LUA
 #include "g_lua.h"
 #endif
@@ -3153,6 +3157,10 @@ void G_Voice(gentity_t *ent, gentity_t *target, int mode, const char *id, const 
 		G_VoiceTo(ent, target, mode, id, voiceonly, randomNum, vsayNum, customChat);
 		return;
 	}
+
+#ifdef FEATURE_SOTABOT
+	Sotabot_Event_Voice(ent, id);
+#endif
 
 	// echo the text to the console
 	if (g_dedicated.integer)

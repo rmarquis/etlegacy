@@ -42,6 +42,10 @@
 #include "g_etbot_interface.h"
 #endif
 
+#ifdef FEATURE_SOTABOT
+#include "g_sotabot_interface.h"
+#endif
+
 #ifdef FEATURE_LUA
 #include "g_lua.h"
 #endif
@@ -2615,6 +2619,9 @@ static consoleCommandTable_t consoleCommandTable[] =
 	{ "clientkick",                 Svcmd_Kick_f                  },    // both similar to keep compatibility
 #ifdef FEATURE_OMNIBOT
 	{ "bot",                        Bot_Interface_ConsoleCommand  },
+#endif
+#ifdef FEATURE_SOTABOT
+	{ "sotabot",                    Sotabot_Interface_ConsoleCommand },
 #endif
 	{ "cp",                         Svcmd_CP_f                    },
 	{ "reloadConfig",               G_ReloadConfig                },

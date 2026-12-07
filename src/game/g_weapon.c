@@ -40,6 +40,10 @@
 #include "g_etbot_interface.h"
 #endif
 
+#ifdef FEATURE_SOTABOT
+#include "g_sotabot_interface.h"
+#endif
+
 static vec3_t forward, right, up;
 static vec3_t muzzleEffect;
 vec3_t        muzzleTrace;  // used in G_Damage from g_combat.c
@@ -380,6 +384,9 @@ void ReviveEntity(gentity_t *ent, gentity_t *traceEnt)
 
 #ifdef FEATURE_OMNIBOT
 	Bot_Event_Revived(traceEnt - g_entities, ent);
+#endif
+#ifdef FEATURE_SOTABOT
+	Sotabot_Event_Revive(traceEnt, ent);
 #endif
 
 	traceEnt->client->ps.stats[STAT_PLAYER_CLASS] = traceEnt->client->sess.playerType;
