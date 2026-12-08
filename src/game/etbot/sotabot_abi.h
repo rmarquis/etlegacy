@@ -51,8 +51,10 @@ extern "C" {
  *     only the voice macros; sota_objective_t gains armed and armed_by (G74).
  * v9: the library prints (round 23, G76): the engine vtable gains print,
  *     one console line per call of at most SOTA_PRINT_MAX bytes.
+ * v10: what the HUD shows of the water (round 27, G85): sota_self_state_t
+ *     gains water_level and air_left (the breath bar).
  */
-#define SOTA_ABI_VERSION 9u
+#define SOTA_ABI_VERSION 10u
 
 /*
  * v9: the longest text one print call carries, its newline included; the
@@ -269,6 +271,9 @@ typedef struct {
                                      refuses the bot's team (the limbo panel greys them) */
     int         weapon_count;     /* entries of weapons used */
     sota_weapon_slot_t weapons[SOTA_MAX_WEAPON_BANK]; /* ps->weapons, alternate modes included */
+    /* v10 */
+    int         water_level;      /* the entity's waterlevel: 0 dry, 1 feet, 2 waist, 3 head under */
+    float       air_left;         /* breath bar, STAT_AIRLEFT / HOLDBREATHTIME, 0.0 .. 1.0 */
 } sota_self_state_t;
 
 /*

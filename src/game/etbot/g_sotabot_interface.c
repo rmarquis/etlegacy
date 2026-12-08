@@ -1317,6 +1317,10 @@ static int Sota_BotSelfState(int botNum, sota_self_state_t *out)
 		n++;
 	}
 	out->weapon_count = n;
+
+	// ABI v10 (G85): what the HUD shows of the water
+	out->water_level = ent->waterlevel;
+	out->air_left    = Com_Clamp(0.f, 1.f, ps->stats[STAT_AIRLEFT] / HOLDBREATHTIME);
 	return 0;
 }
 
