@@ -53,8 +53,10 @@ extern "C" {
  *     one console line per call of at most SOTA_PRINT_MAX bytes.
  * v10: what the HUD shows of the water (round 27, G85): sota_self_state_t
  *     gains water_level and air_left (the breath bar).
+ * v11: the contents at a point (round 28, G87): the engine vtable gains
+ *     point_contents; SOTA_CONTENT_WATER joins the content bits.
  */
-#define SOTA_ABI_VERSION 10u
+#define SOTA_ABI_VERSION 11u
 
 /*
  * v9: the longest text one print call carries, its newline included; the
@@ -70,6 +72,7 @@ extern "C" {
  */
 #define SOTA_CONTENT_SOLID (1u << 0)
 #define SOTA_CONTENT_BODY  (1u << 1)
+#define SOTA_CONTENT_WATER (1u << 2) /* v11: point_contents only; never a trace mask */
 
 /*
  * Standard ET usercmd button bits the library may set (FR-A4: encoding
@@ -551,6 +554,11 @@ typedef struct {
      * carry it. Command replies, status, inspect and the library's warnings
      * all arrive here. */
     void (*print)(const char *text);
+    /* v11 (G87): the contents at a point as SOTA_CONTENT_* bits — SOLID for the
+     * world's solids, WATER for water (the glue: trap_PointContents, then
+     * CONTENTS_WATER -> WATER); slime, lava and the rest are not reported.
+     * Nav's check of the .way water-blockable edges reads it. */
+    unsigned int (*point_contents)(sota_vec3_t point);
 } sota_engine_vtable_t;
 
 /*

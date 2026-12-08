@@ -1549,6 +1549,29 @@ static void Sota_Print(const char *text)
 	}
 }
 
+/**
+ * ABI v11 (round 28, G87): the contents at a point as SOTA_CONTENT_* bits.
+ * Water only, of the liquids; slime, lava and the rest are not reported.
+ */
+static unsigned int Sota_PointContents(sota_vec3_t point)
+{
+	vec3_t       p;
+	int          contents;
+	unsigned int out = 0;
+
+	Sota_VecIn(point, p);
+	contents = trap_PointContents(p, -1);
+	if (contents & CONTENTS_WATER)
+	{
+		out |= SOTA_CONTENT_WATER;
+	}
+	if (contents & (MASK_SOLID | CONTENTS_PLAYERCLIP))
+	{
+		out |= SOTA_CONTENT_SOLID;
+	}
+	return out;
+}
+
 static const sota_engine_vtable_t s_engine =
 {
 	Sota_TimeMs,
@@ -1567,6 +1590,7 @@ static const sota_engine_vtable_t s_engine =
 	Sota_OwnExplosives,
 	Sota_SetLoadout,
 	Sota_Print,
+	Sota_PointContents,
 };
 
 // ---------------------------------------------------------------------------
