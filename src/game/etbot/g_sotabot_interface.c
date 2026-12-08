@@ -1524,6 +1524,20 @@ static int Sota_OwnExplosives(int botNum, sota_explosive_t *out, int max_out)
 	return n;
 }
 
+/**
+ * v9 (G76): one console line from the library, newline-terminated and at most
+ * SOTA_PRINT_MAX bytes (the library splits longer text). trap_Printf takes it
+ * as is: no format, so a '%' in a bot's name is printed, not expanded, and
+ * the server log and an rcon reply carry it.
+ */
+static void Sota_Print(const char *text)
+{
+	if (text && text[0])
+	{
+		trap_Printf(text);
+	}
+}
+
 static const sota_engine_vtable_t s_engine =
 {
 	Sota_TimeMs,
@@ -1541,6 +1555,7 @@ static const sota_engine_vtable_t s_engine =
 	Sota_TeamMarkers,
 	Sota_OwnExplosives,
 	Sota_SetLoadout,
+	Sota_Print,
 };
 
 // ---------------------------------------------------------------------------
@@ -1689,7 +1704,8 @@ void Sotabot_Interface_Update(void)
 	}
 }
 
-/** `sotabot load|unload|reload|status`; everything else goes to the library. */
+/** `sotabot load|unload|reload` here; `status` prints the glue's line, then
+ *  goes to the library with everything else (ABI v9: the library prints the reply). */
 void Sotabot_Interface_ConsoleCommand(void)
 {
 	char       args[16][MAX_TOKEN_CHARS];
@@ -1726,12 +1742,14 @@ void Sotabot_Interface_ConsoleCommand(void)
 	}
 	if (argc >= 2 && !Q_stricmp(argv[1], "status"))
 	{
-		G_Printf("sotabot: ABI v%u, %s bots playing\n", SOTA_ABI_VERSION, g_SotabotPlaying.string);
+		// the glue's line; the library's report follows (G76)
+		G_Printf("sotabot: loaded, ABI v%u, %s bots playing\n", SOTA_ABI_VERSION, g_SotabotPlaying.string);
 	}
-	if (argc >= 2 && s_api->console_command && s_api->console_command(argc - 1, argv + 1) != 0 && Q_stricmp(argv[1], "status"))
+	// The library sees the subcommand onwards (argv[0] here is "sotabot") and
+	// prints its own confirmation or error through print (ABI v9, G76).
+	if (s_api->console_command)
 	{
-		// the library sees the subcommand onwards (argv[0] here is "sotabot")
-		G_Printf("sotabot: unknown or refused command '%s'\n", argv[1]);
+		(void)s_api->console_command(argc - 1, argv + 1);
 	}
 }
 

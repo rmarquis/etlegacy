@@ -1,9 +1,4 @@
 /*
- * Vendored from the SOTA bot repository (abi/sotabot_abi.h, ABI v8) — do not
- * edit here: the source of truth is that repository; the version handshake
- * at init catches a stale copy (docs/design/integration.md §2).
- */
-/*
  * sotabot_abi.h — SOTA bot library C ABI for ET:Legacy.
  *
  * Source of truth: this repository. The etlegacy fork vendors a full copy of
@@ -54,8 +49,17 @@ extern "C" {
  * v8: the limbo choice is typed (round 21, G73): set_loadout replaces the
  *     console text the library sent through bot_command, which now carries
  *     only the voice macros; sota_objective_t gains armed and armed_by (G74).
+ * v9: the library prints (round 23, G76): the engine vtable gains print,
+ *     one console line per call of at most SOTA_PRINT_MAX bytes.
  */
-#define SOTA_ABI_VERSION 8u
+#define SOTA_ABI_VERSION 9u
+
+/*
+ * v9: the longest text one print call carries, its newline included; the
+ * library splits longer text at newlines and hard-wraps a longer line, so the
+ * glue passes each call straight to the console (G_Printf's buffer is 1024).
+ */
+#define SOTA_PRINT_MAX 1000u
 
 /*
  * ABI-defined content-mask bits (requirements Constraints; integration.md §4):
@@ -536,6 +540,12 @@ typedef struct {
      * (-1 to leave it). The glue latches them as the limbo panel does (its team
      * and setspawnpt commands, with game numbers): they apply at the bot's next spawn. */
     void (*set_loadout)(int bot, int team, int cls, int primary, int secondary, int spawn);
+    /* v9 (G76): one console line, newline-terminated, at most SOTA_PRINT_MAX
+     * bytes with the newline; valid only for the duration of the call. The
+     * glue prints it as is (trap_Printf), so the server log and an rcon reply
+     * carry it. Command replies, status, inspect and the library's warnings
+     * all arrive here. */
+    void (*print)(const char *text);
 } sota_engine_vtable_t;
 
 /*
@@ -545,6 +555,11 @@ typedef struct {
  * time and performs the version handshake by calling the table's init with
  * its SOTA_ABI_VERSION (FR-A2; NFR-R2: init returns nonzero on a mismatch →
  * single clear console error, game continues without bots).
+ *
+ * console_command gets every `sotabot` subcommand but load, unload and reload
+ * (status after the glue's own line, v9); the library prints the reply of
+ * each through print, an unknown subcommand's error included, and returns 0
+ * (done) or -1 (refused or unknown). The glue prints no reply of its own.
  *
  * notify_event and notify_trigger only copy into a bounded queue (oldest
  * dropped when full, counted in `sotabot status`); the library processes it
