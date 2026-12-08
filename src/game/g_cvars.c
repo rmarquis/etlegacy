@@ -43,6 +43,9 @@
 vmCvar_t g_SotabotEnable;
 vmCvar_t g_SotabotPath;
 vmCvar_t g_SotabotPlaying;
+vmCvar_t g_SotabotMaxbots;
+vmCvar_t g_SotabotMinbots;
+vmCvar_t g_SotabotBalanceteams;
 #endif
 
 #ifdef FEATURE_OMNIBOT
@@ -541,6 +544,10 @@ cvarTable_t gameCvarTable[] =
 	{ &g_SotabotEnable,                   "sotabot_enable",                    "0",                          CVAR_ARCHIVE | CVAR_NORESTART,                   0, qfalse, qfalse },
 	{ &g_SotabotPath,                     "sotabot_path",                      MODNAME "/sotabot",           CVAR_ARCHIVE | CVAR_NORESTART,                   0, qfalse, qfalse },
 	{ &g_SotabotPlaying,                  "sotabot_playing",                   "0",                          CVAR_ROM,                                        0, qfalse, qfalse },
+	// the Roster's settings (G78): the library reads and writes them, so they survive every reload
+	{ &g_SotabotMaxbots,                  "sotabot_maxbots",                   "-1",                         0,                                               0, qfalse, qfalse },
+	{ &g_SotabotMinbots,                  "sotabot_minbots",                   "-1",                         0,                                               0, qfalse, qfalse },
+	{ &g_SotabotBalanceteams,             "sotabot_balanceteams",              "0",                          0,                                               0, qfalse, qfalse },
 #endif
 
 #ifdef FEATURE_OMNIBOT

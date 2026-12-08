@@ -400,8 +400,15 @@ static int Sota_AddBot(int team, int cls, const char *name)
 	char      guid[33];
 	const char *reason;
 	gentity_t *bot;
-	int       num = trap_BotAllocateClient(-1);
+	int       num;
 
+	// G79: spawn points register on the level's first frame, after the library's
+	// first update; a client spawning before then stops the game ("No spawnpoints found")
+	if (!level.numSpawnPoints)
+	{
+		return -1;
+	}
+	num = trap_BotAllocateClient(-1);
 	if (num < 0)
 	{
 		G_Printf(S_COLOR_YELLOW "sotabot: no free client slot\n");
