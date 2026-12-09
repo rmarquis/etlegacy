@@ -809,6 +809,14 @@ static qboolean Sota_ObjectiveTrigger(gentity_t *toi, sota_objective_t *o)
 	gentity_t *t = toi->target_ent;
 	vec3_t    c;
 
+	// The trigger links its target on the fourth frame
+	// (Think_SetupObjectiveInfo); the library reads the inventory at map
+	// load, before it — resolve the target the same way meanwhile.
+	if (!t && toi->target && toi->target[0])
+	{
+		t = G_FindByTargetname(&g_entities[MAX_CLIENTS - 1], toi->target);
+	}
+
 	if (!t || !t->classname)
 	{
 		return qfalse;
