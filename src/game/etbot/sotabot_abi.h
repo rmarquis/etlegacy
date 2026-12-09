@@ -55,8 +55,10 @@ extern "C" {
  *     gains water_level and air_left (the breath bar).
  * v11: the contents at a point (round 28, G87): the engine vtable gains
  *     point_contents; SOTA_CONTENT_WATER joins the content bits.
+ * v12: a locked door (round 29, G89): SOTA_HINT_DOOR_LOCKED joins the
+ *     cursor-hint families; the vtable is unchanged.
  */
-#define SOTA_ABI_VERSION 11u
+#define SOTA_ABI_VERSION 12u
 
 /*
  * v9: the longest text one print call carries, its newline included; the
@@ -223,7 +225,10 @@ enum {
     /* v7 */
     SOTA_HINT_PICKUP_RESTRICTED, /* HINT_RESTRICTED: a weapon pickup the server refuses */
     SOTA_HINT_MINE_SPOTTING,     /* HINT_LANDMINE: spotting in progress, value 0..250 */
-    SOTA_HINT_DISARM_BLOCKED     /* HINT_NO_DARM_FIRST_REVIVE: plier work on dynamite blocked */
+    SOTA_HINT_DISARM_BLOCKED,    /* HINT_NO_DARM_FIRST_REVIVE: plier work on dynamite blocked */
+    /* v12 */
+    SOTA_HINT_DOOR_LOCKED        /* HINT_DOOR_LOCKED, HINT_DOOR_ROTATING_LOCKED: the bot's team
+                                    cannot open it (SOTA_HINT_DOOR is now unlocked doors only) */
 };
 
 /* v7 stance (G72) and fire-support flags (the charge bar's colours). */

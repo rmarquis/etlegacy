@@ -1132,9 +1132,9 @@ static int Sota_HintToAbi(int hint)
 	case HINT_WEAPON:               return SOTA_HINT_PICKUP_WEAPON;
 	case HINT_POWERUP:              return SOTA_HINT_PICKUP_OBJECTIVE; // an enemy carry objective
 	case HINT_DOOR:
-	case HINT_DOOR_ROTATING:
+	case HINT_DOOR_ROTATING:        return SOTA_HINT_DOOR;
 	case HINT_DOOR_LOCKED:
-	case HINT_DOOR_ROTATING_LOCKED: return SOTA_HINT_DOOR;
+	case HINT_DOOR_ROTATING_LOCKED: return SOTA_HINT_DOOR_LOCKED; // ABI v12 (G89)
 	case HINT_BUTTON:               return SOTA_HINT_BUTTON;
 	case HINT_ACTIVATE:             return SOTA_HINT_ACTIVATE;
 	case HINT_RESTRICTED:           return SOTA_HINT_PICKUP_RESTRICTED;
