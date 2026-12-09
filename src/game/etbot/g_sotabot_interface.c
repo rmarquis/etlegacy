@@ -1257,6 +1257,15 @@ static int Sota_BotSelfState(int botNum, sota_self_state_t *out)
 	ps  = &ent->client->ps;
 	Com_Memset(out, 0, sizeof(*out));
 
+	// Round 29 (G92): ClientThink skips the cursor-hint check for SVF_BOT
+	// clients; run the engine's own check here, at most once a frame, as it
+	// does for a human (same throttle field).
+	if (ent->lastHintCheckTime < level.time)
+	{
+		G_CheckForCursorHints(ent);
+		ent->lastHintCheckTime = level.time + FRAMETIME;
+	}
+
 	out->health     = ps->stats[STAT_HEALTH];
 	out->max_health = ps->stats[STAT_MAX_HEALTH];
 	charge          = Sota_ChargeTime(ent);
