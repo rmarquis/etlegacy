@@ -533,6 +533,11 @@ static void Sota_SetBotInput(int botNum, const sota_bot_input_t *in)
 	{
 		cmd.buttons  &= ~BUTTON_ATTACK;
 		cmd.wbuttons &= ~WBUTTON_PRONE;
+		// G97: a downed player taps out to limbo with upmove > 0 (ClientThink_real)
+		if (ps->pm_type == PM_DEAD && (b & SOTA_BUTTON_JUMP))
+		{
+			cmd.upmove = 127;
+		}
 	}
 	else
 	{
