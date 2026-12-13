@@ -57,8 +57,12 @@ extern "C" {
  *     point_contents; SOTA_CONTENT_WATER joins the content bits.
  * v12: a locked door (round 29, G89): SOTA_HINT_DOOR_LOCKED joins the
  *     cursor-hint families; the vtable is unchanged.
+ * v13: carry objectives that give out several items (round 47, G119): a carry
+ *     entry's stages is the item count, at_home / home_origin the items at
+ *     home, out_n / out[] every item out; SOTA_OBJSTATUS_SECURED once every
+ *     item is delivered.
  */
-#define SOTA_ABI_VERSION 12u
+#define SOTA_ABI_VERSION 13u
 
 /*
  * v9: the longest text one print call carries, its newline included; the
@@ -475,8 +479,18 @@ enum {
     SOTA_OBJSTATUS_DESTROYED,
     SOTA_OBJSTATUS_CARRIED,
     SOTA_OBJSTATUS_DROPPED,
-    SOTA_OBJSTATUS_IMMOBILIZED   /* vehicle disabled, repairable */
+    SOTA_OBJSTATUS_IMMOBILIZED,  /* vehicle disabled, repairable */
+    SOTA_OBJSTATUS_SECURED       /* v13: a carry objective whose every item is delivered */
 };
+
+/* v13 (G119): the most items out a carry entry lists. */
+#define SOTA_MAX_CARRY_OUT 4
+
+/* v13 (G119): one item of a carry objective that is out of its home. */
+typedef struct {
+    int         carrier_num;     /* the carrying client; -1 when dropped */
+    sota_vec3_t origin;          /* the carrier's position, or where it lies */
+} sota_carry_item_t;
 typedef struct {
     int         entity_num;
     int         kind;            /* SOTA_OBJ_* */
@@ -484,7 +498,7 @@ typedef struct {
     int         build_team;      /* team allowed to build/repair; 0 none */
     int         destroy_class;   /* SOTA_DESTROY_* */
     int         status;          /* SOTA_OBJSTATUS_* */
-    int         stages;          /* staged constructibles; 1 otherwise */
+    int         stages;          /* staged constructibles; a carry objective's item count (v13); 1 otherwise */
     float       build_cost_bars; /* power bars for a full build (e.g. 1.0, 1.5) */
     int         build_time_ms;
     sota_vec3_t origin;
@@ -495,6 +509,13 @@ typedef struct {
     bool        armed;           /* an armed charge binds to this objective (the glue's side-effect-free
                                     copy of G_CheckDynamitableObjective): the "dynamite planted" popup */
     int         armed_by;        /* the team that armed it, 1 Axis / 2 Allies; 0 when not armed */
+    /* v13 (G119): SOTA_OBJ_CARRY only; 0 elsewhere. The status is CARRIED if an item is
+       carried, else DROPPED if one is dropped, else INTACT if one is at home, else SECURED;
+       carrier_num and origin are the first carried (else dropped) item's, as in v5. */
+    int         at_home;         /* items at home now */
+    sota_vec3_t home_origin;     /* where the items at home stand */
+    int         out_n;           /* items out (carried or dropped), at most SOTA_MAX_CARRY_OUT */
+    sota_carry_item_t out[SOTA_MAX_CARRY_OUT];
 } sota_objective_t;
 
 /*

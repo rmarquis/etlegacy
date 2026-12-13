@@ -904,20 +904,26 @@ static void Sota_Remember(const sota_objective_t *o)
 	}
 }
 
+/* ABI v13 (G119): the most items each flag has given out at once (its
+ * map count, the first s.density), by entity number. */
+static int s_carry_total[MAX_GENTITIES];
+
 static void Sota_Carry(gentity_t *flag, sota_objective_t *o)
 {
-	int       i;
+	int       i, total;
 	int       pw = !Q_stricmp(flag->classname, "team_CTF_redflag") ? PW_REDFLAG : PW_BLUEFLAG;
 	gentity_t *e;
+	int       dropped = -1;
 
 	o->kind        = SOTA_OBJ_CARRY;
 	o->owner_team  = (pw == PW_REDFLAG) ? 1 : 2;
-	o->status      = SOTA_OBJSTATUS_INTACT;
-	o->stages      = 1;
 	o->origin      = Sota_VecOut(flag->s.origin);
+	o->home_origin = o->origin;
+	o->at_home     = flag->s.density > 0 ? flag->s.density : 0;
+	o->out_n       = 0;
 	Sota_SetName(o, flag->message, flag->scriptName);
 
-	for (i = 0; i < level.maxclients; i++)
+	for (i = 0; i < level.maxclients && o->out_n < SOTA_MAX_CARRY_OUT; i++)
 	{
 		if (!Sota_ClientValid(i))
 		{
@@ -926,21 +932,47 @@ static void Sota_Carry(gentity_t *flag, sota_objective_t *o)
 		e = &g_entities[i];
 		if (e->client->ps.powerups[pw] && e->client->flagParent == flag->s.number)
 		{
-			o->status      = SOTA_OBJSTATUS_CARRIED;
-			o->carrier_num = i;
-			o->origin      = Sota_VecOut(e->client->ps.origin);
-			return;
+			o->out[o->out_n].carrier_num = i;
+			o->out[o->out_n].origin      = Sota_VecOut(e->client->ps.origin);
+			o->out_n++;
 		}
 	}
-	for (i = MAX_CLIENTS; i < level.num_entities; i++)
+	for (i = MAX_CLIENTS; i < level.num_entities && o->out_n < SOTA_MAX_CARRY_OUT; i++)
 	{
 		e = &g_entities[i];
 		if (e->inuse && (e->flags & FL_DROPPED_ITEM) && e->item && e->item->giType == IT_TEAM && e->s.otherEntityNum == flag->s.number)
 		{
-			o->status = SOTA_OBJSTATUS_DROPPED;
-			o->origin = Sota_VecOut(e->r.currentOrigin);
-			return;
+			if (dropped < 0)
+			{
+				dropped = o->out_n;
+			}
+			o->out[o->out_n].carrier_num = -1;
+			o->out[o->out_n].origin      = Sota_VecOut(e->r.currentOrigin);
+			o->out_n++;
 		}
+	}
+
+	total = o->at_home + o->out_n;
+	if (total > s_carry_total[flag->s.number])
+	{
+		s_carry_total[flag->s.number] = total;
+	}
+	o->stages = s_carry_total[flag->s.number] > 0 ? s_carry_total[flag->s.number] : 1;
+
+	if (o->out_n > 0 && o->out[0].carrier_num >= 0)
+	{
+		o->status      = SOTA_OBJSTATUS_CARRIED;
+		o->carrier_num = o->out[0].carrier_num;
+		o->origin      = o->out[0].origin;
+	}
+	else if (dropped >= 0)
+	{
+		o->status = SOTA_OBJSTATUS_DROPPED;
+		o->origin = o->out[dropped].origin;
+	}
+	else
+	{
+		o->status = o->at_home > 0 ? SOTA_OBJSTATUS_INTACT : SOTA_OBJSTATUS_SECURED;
 	}
 }
 
